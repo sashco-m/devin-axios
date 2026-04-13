@@ -47,8 +47,16 @@ declare class AxiosErrorType extends Error {
 
 const AxiosError: typeof AxiosErrorType = AxiosErrorImport as typeof AxiosErrorType;
 
+/**
+ * An error that is thrown when an axios request is explicitly canceled.
+ *
+ * Extends {@link AxiosError} with the `ERR_CANCELED` code and sets the
+ * internal `__CANCEL__` flag so that {@link isCancel} can identify it.
+ */
 class CanceledError extends AxiosError {
   declare name: 'CanceledError';
+
+  /** Internal flag used by {@link isCancel} to recognise cancellation errors. */
   __CANCEL__: boolean;
 
   /**

@@ -2,10 +2,17 @@
 
 import CanceledError from './CanceledError.js';
 
+/** Callback invoked when a {@link CancelToken} is canceled. */
 type CancelListener = (reason: CanceledError) => void;
 
+/** Function returned by {@link CancelToken.source} that triggers cancellation. */
 type Canceler = (message?: string, config?: unknown, request?: unknown) => void;
 
+/**
+ * A Promise augmented with an optional `cancel` method that unsubscribes
+ * the listener from the token, preventing the promise from ever settling
+ * if the token is canceled after unsubscription.
+ */
 interface CancelablePromise<T> extends Promise<T> {
   cancel?: () => void;
 }
@@ -18,8 +25,18 @@ interface CancelablePromise<T> extends Promise<T> {
  * @returns CancelToken
  */
 class CancelToken {
+  /**
+   * A promise that resolves with the {@link CanceledError} when cancellation is requested.
+   *
+   * The `.then` method is overridden so that each chained promise carries a
+   * `.cancel()` helper that unsubscribes the listener from this token.
+   */
   promise: Promise<CanceledError> & { then: <TResult1 = CanceledError>(onfulfilled?: ((value: CanceledError) => TResult1 | PromiseLike<TResult1>) | null) => CancelablePromise<TResult1> };
+
+  /** The {@link CanceledError} instance once cancellation has been requested, otherwise `undefined`. */
   reason?: CanceledError;
+
+  /** Registered listeners awaiting cancellation, or `null` after the token fires. */
   _listeners: CancelListener[] | null;
 
   constructor(executor: (cancel: Canceler) => void) {
@@ -114,6 +131,12 @@ class CancelToken {
     }
   }
 
+  /**
+   * Creates an {@link AbortSignal} that aborts when this token is canceled.
+   *
+   * The returned signal is augmented with an `unsubscribe` method that detaches
+   * it from the token so the abort controller can be garbage-collected.
+   */
   toAbortSignal(): AbortSignal & { unsubscribe: () => void } {
     const controller = new AbortController();
 
