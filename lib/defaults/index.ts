@@ -8,7 +8,6 @@ import transitionalDefaults, { TransitionalOptions } from './transitional.js';
 import toFormDataImport from '../helpers/toFormData.js';
 // @ts-expect-error -- toURLEncodedForm.js has not yet been migrated to TypeScript
 import toURLEncodedFormImport from '../helpers/toURLEncodedForm.js';
-// @ts-expect-error -- platform/index.js has not yet been migrated to TypeScript
 import platformImport from '../platform/index.js';
 // @ts-expect-error -- formDataToJSON.js has not yet been migrated to TypeScript
 import formDataToJSONImport from '../helpers/formDataToJSON.js';
@@ -65,7 +64,7 @@ interface DefaultHeaders {
 const utils: UtilsType = utilsImport as UtilsType;
 const toFormData = toFormDataImport as (data: unknown, formData?: unknown, options?: unknown) => unknown;
 const toURLEncodedForm = toURLEncodedFormImport as (data: unknown, options?: unknown) => { toString(): string };
-const platform: PlatformType = platformImport as PlatformType;
+const platform: PlatformType = platformImport as unknown as PlatformType;
 const formDataToJSON = formDataToJSONImport as (formData: unknown) => Record<string, unknown>;
 
 /**
