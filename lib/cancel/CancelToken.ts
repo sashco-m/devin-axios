@@ -2,29 +2,43 @@
 
 import CanceledError from './CanceledError.js';
 
+type CancelListener = (reason: CanceledError) => void;
+
+type Canceler = (message?: string, config?: unknown, request?: unknown) => void;
+
+interface CancelablePromise<T> extends Promise<T> {
+  cancel?: () => void;
+}
+
 /**
  * A `CancelToken` is an object that can be used to request cancellation of an operation.
  *
- * @param {Function} executor The executor function.
+ * @param executor The executor function.
  *
- * @returns {CancelToken}
+ * @returns CancelToken
  */
 class CancelToken {
-  constructor(executor) {
+  promise: Promise<CanceledError> & { then: <TResult1 = CanceledError>(onfulfilled?: ((value: CanceledError) => TResult1 | PromiseLike<TResult1>) | null) => CancelablePromise<TResult1> };
+  reason?: CanceledError;
+  _listeners: CancelListener[] | null;
+
+  constructor(executor: (cancel: Canceler) => void) {
     if (typeof executor !== 'function') {
       throw new TypeError('executor must be a function.');
     }
 
-    let resolvePromise;
+    let resolvePromise!: (value: CanceledError) => void;
 
-    this.promise = new Promise(function promiseExecutor(resolve) {
+    this.promise = new Promise<CanceledError>(function promiseExecutor(resolve) {
       resolvePromise = resolve;
-    });
+    }) as CancelToken['promise'];
 
     const token = this;
 
+    this._listeners = null;
+
     // eslint-disable-next-line func-names
-    this.promise.then((cancel) => {
+    this.promise.then((cancel: CanceledError) => {
       if (!token._listeners) return;
 
       let i = token._listeners.length;
@@ -36,13 +50,13 @@ class CancelToken {
     });
 
     // eslint-disable-next-line func-names
-    this.promise.then = (onfulfilled) => {
-      let _resolve;
+    this.promise.then = <TResult1 = CanceledError>(onfulfilled?: ((value: CanceledError) => TResult1 | PromiseLike<TResult1>) | null): CancelablePromise<TResult1> => {
+      let _resolve: CancelListener;
       // eslint-disable-next-line func-names
-      const promise = new Promise((resolve) => {
+      const promise: CancelablePromise<TResult1> = new Promise<CanceledError>((resolve) => {
         token.subscribe(resolve);
         _resolve = resolve;
-      }).then(onfulfilled);
+      }).then(onfulfilled) as CancelablePromise<TResult1>;
 
       promise.cancel = function reject() {
         token.unsubscribe(_resolve);
@@ -51,7 +65,7 @@ class CancelToken {
       return promise;
     };
 
-    executor(function cancel(message, config, request) {
+    executor(function cancel(message?: string, config?: unknown, request?: unknown) {
       if (token.reason) {
         // Cancellation has already been requested
         return;
@@ -65,7 +79,7 @@ class CancelToken {
   /**
    * Throws a `CanceledError` if cancellation has been requested.
    */
-  throwIfRequested() {
+  throwIfRequested(): void {
     if (this.reason) {
       throw this.reason;
     }
@@ -74,8 +88,7 @@ class CancelToken {
   /**
    * Subscribe to the cancel signal
    */
-
-  subscribe(listener) {
+  subscribe(listener: CancelListener): void {
     if (this.reason) {
       listener(this.reason);
       return;
@@ -91,8 +104,7 @@ class CancelToken {
   /**
    * Unsubscribe from the cancel signal
    */
-
-  unsubscribe(listener) {
+  unsubscribe(listener: CancelListener): void {
     if (!this._listeners) {
       return;
     }
@@ -102,27 +114,28 @@ class CancelToken {
     }
   }
 
-  toAbortSignal() {
+  toAbortSignal(): AbortSignal & { unsubscribe: () => void } {
     const controller = new AbortController();
 
-    const abort = (err) => {
+    const abort = (err: CanceledError): void => {
       controller.abort(err);
     };
 
     this.subscribe(abort);
 
-    controller.signal.unsubscribe = () => this.unsubscribe(abort);
+    const signal = controller.signal as AbortSignal & { unsubscribe: () => void };
+    signal.unsubscribe = () => this.unsubscribe(abort);
 
-    return controller.signal;
+    return signal;
   }
 
   /**
    * Returns an object that contains a new `CancelToken` and a function that, when called,
    * cancels the `CancelToken`.
    */
-  static source() {
-    let cancel;
-    const token = new CancelToken(function executor(c) {
+  static source(): { token: CancelToken; cancel: Canceler } {
+    let cancel!: Canceler;
+    const token = new CancelToken(function executor(c: Canceler) {
       cancel = c;
     });
     return {
