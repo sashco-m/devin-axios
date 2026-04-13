@@ -2,8 +2,7 @@
 
 // @ts-expect-error -- utils.js has not yet been migrated to TypeScript
 import utilsImport from '../utils.js';
-// @ts-expect-error -- AxiosError.js has not yet been migrated to TypeScript
-import AxiosErrorImport from '../core/AxiosError.js';
+import AxiosError from '../core/AxiosError.js';
 import transitionalDefaults, { TransitionalOptions } from './transitional.js';
 // @ts-expect-error -- toFormData.js has not yet been migrated to TypeScript
 import toFormDataImport from '../helpers/toFormData.js';
@@ -42,44 +41,6 @@ interface UtilsType {
   ): void;
 }
 
-declare class AxiosErrorType extends Error {
-  constructor(
-    message?: string,
-    code?: string,
-    config?: unknown,
-    request?: unknown,
-    response?: unknown
-  );
-  name: string;
-  isAxiosError: boolean;
-  code?: string;
-  config?: unknown;
-  request?: unknown;
-  response?: unknown;
-  status?: number;
-  toJSON(): object;
-  static from(
-    error: Error,
-    code?: string,
-    config?: unknown,
-    request?: unknown,
-    response?: unknown,
-    customProps?: object
-  ): AxiosErrorType;
-  static ERR_BAD_OPTION_VALUE: string;
-  static ERR_BAD_OPTION: string;
-  static ECONNABORTED: string;
-  static ETIMEDOUT: string;
-  static ERR_NETWORK: string;
-  static ERR_FR_TOO_MANY_REDIRECTS: string;
-  static ERR_DEPRECATED: string;
-  static ERR_BAD_RESPONSE: string;
-  static ERR_BAD_REQUEST: string;
-  static ERR_CANCELED: string;
-  static ERR_NOT_SUPPORT: string;
-  static ERR_INVALID_URL: string;
-}
-
 interface AxiosHeadersInstance {
   getContentType(): string | undefined;
   setContentType(value: string, rewrite?: boolean): void;
@@ -102,7 +63,6 @@ interface DefaultHeaders {
 }
 
 const utils: UtilsType = utilsImport as UtilsType;
-const AxiosError: typeof AxiosErrorType = AxiosErrorImport as typeof AxiosErrorType;
 const toFormData = toFormDataImport as (data: unknown, formData?: unknown, options?: unknown) => unknown;
 const toURLEncodedForm = toURLEncodedFormImport as (data: unknown, options?: unknown) => { toString(): string };
 const platform: PlatformType = platformImport as PlatformType;

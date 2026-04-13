@@ -5,7 +5,26 @@ import isCancel from '../cancel/isCancel.js';
 import defaults from '../defaults/index.js';
 import CanceledError from '../cancel/CanceledError.js';
 import AxiosHeaders from '../core/AxiosHeaders.js';
-import adapters from '../adapters/adapters.js';
+// @ts-expect-error -- adapters.js has not yet been migrated to TypeScript
+import adaptersImport from '../adapters/adapters.js';
+
+interface AdaptersType {
+  getAdapter(adapters: unknown, config?: unknown): (config: unknown) => Promise<Record<string, unknown>>;
+}
+
+const adapters: AdaptersType = adaptersImport as AdaptersType;
+
+interface DispatchConfig {
+  cancelToken?: { throwIfRequested(): void };
+  signal?: AbortSignal;
+  headers?: unknown;
+  data?: unknown;
+  transformRequest?: unknown;
+  transformResponse?: unknown;
+  method?: string;
+  adapter?: unknown;
+  [key: string]: unknown;
+}
 
 /**
  * Throws a `CanceledError` if cancellation has been requested.
@@ -14,7 +33,7 @@ import adapters from '../adapters/adapters.js';
  *
  * @returns {void}
  */
-function throwIfCancellationRequested(config) {
+function throwIfCancellationRequested(config: DispatchConfig): void {
   if (config.cancelToken) {
     config.cancelToken.throwIfRequested();
   }
@@ -31,7 +50,7 @@ function throwIfCancellationRequested(config) {
  *
  * @returns {Promise} The Promise to be fulfilled
  */
-export default function dispatchRequest(config) {
+export default function dispatchRequest(this: unknown, config: DispatchConfig): Promise<Record<string, unknown>> {
   throwIfCancellationRequested(config);
 
   config.headers = AxiosHeaders.from(config.headers);
@@ -39,14 +58,14 @@ export default function dispatchRequest(config) {
   // Transform request data
   config.data = transformData.call(config, config.transformRequest);
 
-  if (['post', 'put', 'patch'].indexOf(config.method) !== -1) {
-    config.headers.setContentType('application/x-www-form-urlencoded', false);
+  if (['post', 'put', 'patch'].indexOf(config.method!) !== -1) {
+    (config.headers as AxiosHeaders).set('Content-Type', 'application/x-www-form-urlencoded', false);
   }
 
   const adapter = adapters.getAdapter(config.adapter || defaults.adapter, config);
 
   return adapter(config).then(
-    function onAdapterResolution(response) {
+    function onAdapterResolution(response: Record<string, unknown>) {
       throwIfCancellationRequested(config);
 
       // Transform response data
@@ -56,7 +75,7 @@ export default function dispatchRequest(config) {
 
       return response;
     },
-    function onAdapterRejection(reason) {
+    function onAdapterRejection(reason: Record<string, unknown> & { response?: Record<string, unknown> }) {
       if (!isCancel(reason)) {
         throwIfCancellationRequested(config);
 

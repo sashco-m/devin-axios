@@ -1,9 +1,30 @@
 'use strict';
 
-import utils from '../utils.js';
+// @ts-expect-error -- utils.js has not yet been migrated to TypeScript
+import utilsImport from '../utils.js';
 import AxiosHeaders from './AxiosHeaders.js';
+import type { AxiosRequestConfig } from './AxiosError.js';
 
-const headersToObject = (thing) => (thing instanceof AxiosHeaders ? { ...thing } : thing);
+interface UtilsType {
+  isPlainObject(val: unknown): boolean;
+  isArray(val: unknown): val is unknown[];
+  isUndefined(val: unknown): val is undefined;
+  merge: {
+    (this: { caseless?: boolean }, ...args: unknown[]): unknown;
+    (...args: unknown[]): unknown;
+  };
+  forEach(
+    obj: unknown,
+    fn: (value: unknown, key: string | number, obj: unknown) => void,
+    options?: { allOwnKeys?: boolean }
+  ): void;
+  hasOwnProp(obj: unknown, prop: string): boolean;
+}
+
+const utils: UtilsType = utilsImport as UtilsType;
+
+const headersToObject = (thing: unknown): unknown =>
+  thing instanceof AxiosHeaders ? { ...thing } : thing;
 
 /**
  * Config-specific merge-function which creates a new config-object
@@ -14,12 +35,15 @@ const headersToObject = (thing) => (thing instanceof AxiosHeaders ? { ...thing }
  *
  * @returns {Object} New object resulting from merging config2 to config1
  */
-export default function mergeConfig(config1, config2) {
+export default function mergeConfig(
+  config1: AxiosRequestConfig,
+  config2?: AxiosRequestConfig
+): AxiosRequestConfig {
   // eslint-disable-next-line no-param-reassign
   config2 = config2 || {};
-  const config = {};
+  const config: Record<string, unknown> = {};
 
-  function getMergedValue(target, source, prop, caseless) {
+  function getMergedValue(target: unknown, source: unknown, prop?: string, caseless?: boolean): unknown {
     if (utils.isPlainObject(target) && utils.isPlainObject(source)) {
       return utils.merge.call({ caseless }, target, source);
     } else if (utils.isPlainObject(source)) {
@@ -30,7 +54,7 @@ export default function mergeConfig(config1, config2) {
     return source;
   }
 
-  function mergeDeepProperties(a, b, prop, caseless) {
+  function mergeDeepProperties(a: unknown, b: unknown, prop?: string, caseless?: boolean): unknown {
     if (!utils.isUndefined(b)) {
       return getMergedValue(a, b, prop, caseless);
     } else if (!utils.isUndefined(a)) {
@@ -39,14 +63,14 @@ export default function mergeConfig(config1, config2) {
   }
 
   // eslint-disable-next-line consistent-return
-  function valueFromConfig2(a, b) {
+  function valueFromConfig2(a: unknown, b: unknown): unknown {
     if (!utils.isUndefined(b)) {
       return getMergedValue(undefined, b);
     }
   }
 
   // eslint-disable-next-line consistent-return
-  function defaultToConfig2(a, b) {
+  function defaultToConfig2(a: unknown, b: unknown): unknown {
     if (!utils.isUndefined(b)) {
       return getMergedValue(undefined, b);
     } else if (!utils.isUndefined(a)) {
@@ -55,15 +79,17 @@ export default function mergeConfig(config1, config2) {
   }
 
   // eslint-disable-next-line consistent-return
-  function mergeDirectKeys(a, b, prop) {
-    if (prop in config2) {
+  function mergeDirectKeys(a: unknown, b: unknown, prop: string): unknown {
+    if (prop in config2!) {
       return getMergedValue(a, b);
     } else if (prop in config1) {
       return getMergedValue(undefined, a);
     }
   }
 
-  const mergeMap = {
+  type MergeFn = (a: unknown, b: unknown, prop: string, caseless?: boolean) => unknown;
+
+  const mergeMap: Record<string, MergeFn> = {
     url: valueFromConfig2,
     method: valueFromConfig2,
     data: valueFromConfig2,
@@ -92,16 +118,17 @@ export default function mergeConfig(config1, config2) {
     socketPath: defaultToConfig2,
     responseEncoding: defaultToConfig2,
     validateStatus: mergeDirectKeys,
-    headers: (a, b, prop) =>
+    headers: (a: unknown, b: unknown, prop: string) =>
       mergeDeepProperties(headersToObject(a), headersToObject(b), prop, true),
   };
 
-  utils.forEach(Object.keys({ ...config1, ...config2 }), function computeConfigValue(prop) {
+  utils.forEach(Object.keys({ ...config1, ...config2 }), function computeConfigValue(prop: unknown) {
     if (prop === '__proto__' || prop === 'constructor' || prop === 'prototype') return;
-    const merge = utils.hasOwnProp(mergeMap, prop) ? mergeMap[prop] : mergeDeepProperties;
-    const configValue = merge(config1[prop], config2[prop], prop);
-    (utils.isUndefined(configValue) && merge !== mergeDirectKeys) || (config[prop] = configValue);
+    const propStr = prop as string;
+    const merge: MergeFn = utils.hasOwnProp(mergeMap, propStr) ? mergeMap[propStr] : mergeDeepProperties;
+    const configValue = merge(config1[propStr], config2![propStr], propStr);
+    (utils.isUndefined(configValue) && merge !== mergeDirectKeys) || (config[propStr] = configValue);
   });
 
-  return config;
+  return config as AxiosRequestConfig;
 }
