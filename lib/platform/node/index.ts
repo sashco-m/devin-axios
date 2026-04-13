@@ -1,18 +1,23 @@
+/// <reference types="node" />
 import crypto from 'crypto';
 import URLSearchParams from './classes/URLSearchParams.js';
 import FormData from './classes/FormData.js';
 
-const ALPHA = 'abcdefghijklmnopqrstuvwxyz';
+const ALPHA: string = 'abcdefghijklmnopqrstuvwxyz';
 
-const DIGIT = '0123456789';
+const DIGIT: string = '0123456789';
 
-const ALPHABET = {
+const ALPHABET: {
+  DIGIT: string;
+  ALPHA: string;
+  ALPHA_DIGIT: string;
+} = {
   DIGIT,
   ALPHA,
   ALPHA_DIGIT: ALPHA + ALPHA.toUpperCase() + DIGIT,
 };
 
-const generateString = (size = 16, alphabet = ALPHABET.ALPHA_DIGIT) => {
+const generateString = (size: number = 16, alphabet: string = ALPHABET.ALPHA_DIGIT): string => {
   let str = '';
   const { length } = alphabet;
   const randomValues = new Uint32Array(size);

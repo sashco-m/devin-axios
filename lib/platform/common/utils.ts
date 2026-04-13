@@ -1,6 +1,12 @@
-const hasBrowserEnv = typeof window !== 'undefined' && typeof document !== 'undefined';
+/* Web Worker globals – may or may not exist at runtime */
+interface WorkerGlobalScopeType {
+  importScripts: (...urls: string[]) => void;
+}
+declare var WorkerGlobalScope: (new () => WorkerGlobalScopeType) | undefined;
 
-const _navigator = (typeof navigator === 'object' && navigator) || undefined;
+const hasBrowserEnv: boolean = typeof window !== 'undefined' && typeof document !== 'undefined';
+
+const _navigator: Navigator | undefined = (typeof navigator === 'object' && navigator) || undefined;
 
 /**
  * Determine if we're running in a standard browser environment
@@ -19,7 +25,7 @@ const _navigator = (typeof navigator === 'object' && navigator) || undefined;
  *
  * @returns {boolean}
  */
-const hasStandardBrowserEnv =
+const hasStandardBrowserEnv: boolean =
   hasBrowserEnv &&
   (!_navigator || ['ReactNative', 'NativeScript', 'NS'].indexOf(_navigator.product) < 0);
 
@@ -32,7 +38,7 @@ const hasStandardBrowserEnv =
  * `typeof window !== 'undefined' && typeof document !== 'undefined'`.
  * This leads to a problem when axios post `FormData` in webWorker
  */
-const hasStandardBrowserWebWorkerEnv = (() => {
+const hasStandardBrowserWebWorkerEnv: boolean = (() => {
   return (
     typeof WorkerGlobalScope !== 'undefined' &&
     // eslint-disable-next-line no-undef
@@ -41,7 +47,7 @@ const hasStandardBrowserWebWorkerEnv = (() => {
   );
 })();
 
-const origin = (hasBrowserEnv && window.location.href) || 'http://localhost';
+const origin: string = (hasBrowserEnv && window.location.href) || 'http://localhost';
 
 export {
   hasBrowserEnv,
