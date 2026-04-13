@@ -157,12 +157,22 @@ function stringifySafely(
   return (encoder || JSON.stringify)(rawValue);
 }
 
+/**
+ * Default configuration object for axios requests.
+ * Properties here serve as fallbacks when no per-request overrides are supplied.
+ */
 const defaults = {
   transitional: transitionalDefaults,
 
+  /** Preferred adapter order — axios tries each in sequence until one works. */
   adapter: ['xhr', 'http', 'fetch'] as string[],
 
   transformRequest: [
+    /**
+     * Default request transformer.
+     * Serialises the request body based on its type and the Content-Type header,
+     * handling JSON, FormData, URL-encoded forms, binary types, and streams.
+     */
     function transformRequest(this: TransformRequestContext, data: unknown, headers: AxiosHeadersInstance): unknown {
       const contentType = headers.getContentType() || '';
       const hasJSONContentType = contentType.indexOf('application/json') > -1;
@@ -174,10 +184,12 @@ const defaults = {
 
       const isFormData = utils.isFormData(data);
 
+      // If data is already FormData, convert to JSON string when JSON content type is set
       if (isFormData) {
         return hasJSONContentType ? JSON.stringify(formDataToJSON(data)) : data;
       }
 
+      // Binary and stream types are passed through without transformation
       if (
         utils.isArrayBuffer(data) ||
         utils.isBuffer(data) ||
@@ -217,6 +229,7 @@ const defaults = {
         }
       }
 
+      // Default: serialise plain objects and JSON-content-typed payloads as JSON
       if (isObjectPayload || hasJSONContentType) {
         headers.setContentType('application/json', false);
         return stringifySafely(data);
@@ -227,11 +240,17 @@ const defaults = {
   ],
 
   transformResponse: [
+    /**
+     * Default response transformer.
+     * Attempts to parse the response body as JSON when appropriate,
+     * honouring transitional flags for silent/forced parsing behaviour.
+     */
     function transformResponse(this: TransformResponseContext, data: unknown): unknown {
       const transitional = this.transitional || defaults.transitional;
       const forcedJSONParsing = transitional && transitional.forcedJSONParsing;
       const JSONRequested = this.responseType === 'json';
 
+      // Response and ReadableStream objects are passed through untouched
       if (utils.isResponse(data) || utils.isReadableStream(data)) {
         return data;
       }
@@ -266,21 +285,28 @@ const defaults = {
    */
   timeout: 0,
 
+  /** Name of the cookie to read the XSRF token from. */
   xsrfCookieName: 'XSRF-TOKEN',
+  /** Name of the HTTP header to send the XSRF token in. */
   xsrfHeaderName: 'X-XSRF-TOKEN',
 
+  /** Maximum allowed response content length in bytes (-1 = unlimited). */
   maxContentLength: -1,
+  /** Maximum allowed request body length in bytes (-1 = unlimited). */
   maxBodyLength: -1,
 
+  /** Platform-specific constructors provided by the current runtime (Node / browser). */
   env: {
     FormData: platform.classes.FormData,
     Blob: platform.classes.Blob,
   },
 
+  /** Determines whether a given HTTP status code should resolve or reject the promise. */
   validateStatus: function validateStatus(status: number): boolean {
     return status >= 200 && status < 300;
   },
 
+  /** Default headers sent with every request, keyed by HTTP method. */
   headers: {
     common: {
       Accept: 'application/json, text/plain, */*',
@@ -289,6 +315,7 @@ const defaults = {
   } as DefaultHeaders,
 };
 
+// Initialise empty header objects for each standard HTTP method
 utils.forEach(['delete', 'get', 'head', 'post', 'put', 'patch'], (method: unknown) => {
   defaults.headers[method as string] = {};
 });
