@@ -1,6 +1,18 @@
 'use strict';
 
 import AxiosError from './AxiosError.js';
+import type { AxiosRequestConfig, AxiosResponse } from './AxiosError.js';
+
+interface SettleResponse {
+  status: number;
+  config: AxiosRequestConfig & {
+    validateStatus?: ((status: number) => boolean) | null;
+  };
+  request?: unknown;
+  data?: unknown;
+  headers?: Record<string, unknown>;
+  statusText?: string;
+}
 
 /**
  * Resolve or reject a Promise based on response status.
@@ -11,7 +23,11 @@ import AxiosError from './AxiosError.js';
  *
  * @returns {object} The response.
  */
-export default function settle(resolve, reject, response) {
+export default function settle(
+  resolve: (value: unknown) => void,
+  reject: (reason: unknown) => void,
+  response: SettleResponse
+): void {
   const validateStatus = response.config.validateStatus;
   if (!response.status || !validateStatus || validateStatus(response.status)) {
     resolve(response);
